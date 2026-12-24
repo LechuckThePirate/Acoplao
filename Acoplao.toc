@@ -1,0 +1,25 @@
+## Interface: 120100, 20506, 11509, 16001
+## Interface-TBC: 20506
+## Interface-Classic: 11509
+## Title: Acoplao!!
+## Notes: Gathers the addon buttons around the minimap in a Mac-style bar of icons that grow under the mouse: floating, or docked to an edge of the screen.
+## Notes-esES: Reúne los botones de addons del minimapa en un dock estilo Mac: una fila de iconos que crecen al pasar el ratón.
+## Notes-esMX: Reúne los botones de addons del minimapa en un dock estilo Mac: una fila de iconos que crecen al pasar el ratón.
+## Category: Map & Minimap
+## Category-esES: Mapa y minimapa
+## Category-esMX: Mapa y minimapa
+## Author: LechuckThePirate
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\Acoplao\Icons\Acoplao
+## X-License: GPL-3.0
+## SavedVariables: AcoplaoDB
+
+Localization\Locale.lua
+Modules\Settings\Settings.lua
+Modules\Dock\Layout.lua
+Modules\Dock\Finder.lua
+Modules\Dock\Skin.lua
+Modules\Dock\Dock.lua
+Modules\UI\Preferences.lua
+Modules\UI\Launchers.lua
+Acoplao.lua

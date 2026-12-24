@@ -1,0 +1,11 @@
+package-as: Acoplao
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+ignore:
+  - test
+  - setupTests.lua
+  - "*.test.lua"
+  - .luacheckrc
+  - tools
+  - images
