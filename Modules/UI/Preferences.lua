@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 
 -- The preferences window. Everything applies as it is changed, with the dock in view.
-local WIDTH, COLUMNS, ROW = 440, 3, 24
+local WIDTH, COLUMNS, ROW = 460, 3, 24
 local window
 local controls = {}     -- their refresh functions
 local buttonChecks = {} -- the checkboxes of the button list, reused
@@ -119,7 +119,7 @@ end
 local NEXT_EDGE = { TOP = "RIGHT", RIGHT = "BOTTOM", BOTTOM = "LEFT", LEFT = "TOP" }
 local EDGE_TEXT = { TOP = L["Edge: top"], RIGHT = L["Edge: right"], BOTTOM = L["Edge: bottom"], LEFT = L["Edge: left"] }
 
-local STYLE_TEXT = { bar = L["Bar"], radial = L["Radial"], fan = L["Fan"], chest = L["Chest"], ring = L["Ring"], portal = L["Portal"] }
+local STYLE_TEXT = { bar = L["Bar"], radial = L["Radial"], fan = L["Fan"], chest = L["Chest"], minimap = L["Minimap"], portal = L["Portal"] }
 
 local function build()
     window = CreateFrame("Frame", "AcoplaoPreferences", UIParent, "BackdropTemplate")
@@ -165,8 +165,8 @@ local function build()
     createText(window, 12, L["Style"]):SetPoint("TOPLEFT", 20, -78)
     for i, style in ipairs(ns.STYLES) do
         local button = createButton(STYLE_TEXT[style], function() ns.SetStyle(style) end)
-        button:SetSize(58, 22)
-        button:SetPoint("TOPLEFT", 72 + (i - 1) * 58.4, -73)
+        button:SetSize(62, 22)
+        button:SetPoint("TOPLEFT", 72 + (i - 1) * 62.4, -73)
         controls[#controls + 1] = function()
             if ns.db.style == style then button:LockHighlight() else button:UnlockHighlight() end
             button:SetAlpha(ns.db.style == style and 1 or 0.6)

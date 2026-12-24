@@ -58,7 +58,7 @@ describe("Styles", function()
         local o, seen = options(), {}
         for turn = 0, 30 do
             o.spin = turn * 42
-            for i, t in ipairs(ns.Style_Compute("ring", 20, o, screen(1440, 760))) do
+            for i, t in ipairs(ns.Style_Compute("minimap", 20, o, screen(1440, 760))) do
                 if t.alpha == 1 then seen[i] = true end
             end
         end

@@ -661,7 +661,7 @@ local function onUpdate(_, elapsed)
     else
         openness = opened and math.min(1, openness + elapsed / OPEN_TIME) or math.max(0, openness - elapsed / SHUT_TIME)
         turnRing(elapsed)
-        plate:EnableMouseWheel(over and ns.db.style == "ring") -- only there: over the minimap it keeps zooming
+        plate:EnableMouseWheel(over and ns.db.style == "minimap") -- only there: over the minimap it keeps zooming
     end
 
     if over then

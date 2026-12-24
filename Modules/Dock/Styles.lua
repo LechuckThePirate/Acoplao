@@ -3,7 +3,7 @@ local _, ns = ...
 -- The styles other than the bar: where each icon rests and how it gets there. No frames here, so it can be tested.
 -- Dock.lua draws them; the bar's own geometry is in Layout.lua. They only exist in floating mode.
 --
---   radial: a circle around the mouse or the launcher       ring:   around the minimap; the wheel turns it
+--   radial: a circle around the mouse or the launcher       minimap: a ring around it; the wheel turns it
 --   fan:    arcs that unfold from the launcher              portal: a swirl the icons float out of
 --   chest:  opens and throws the icons into a grid
 --
@@ -13,7 +13,7 @@ local _, ns = ...
 -- A shape: { x =, y = its origin, art = side of its drawing, left =, right =, bottom =, top = its bounds from the
 --       origin, [i] = { x =, y = from the origin, alpha = } } plus what each style keeps for itself.
 
-ns.STYLES = { "bar", "radial", "fan", "chest", "ring", "portal" }
+ns.STYLES = { "bar", "radial", "fan", "chest", "minimap", "portal" }
 
 local TAU = 2 * math.pi
 local MARGIN = 4
@@ -129,7 +129,7 @@ local function visibleArc(s, o, c)
 end
 
 -- A belt that runs along the visible arc: the icons that don't fit wait their turn out of sight (alpha 0).
-function place.ring(s, n, o, c)
+function place.minimap(s, n, o, c)
     s.x, s.y, s.art = c.mapX, c.mapY, 0
     s.radius = c.mapRadius + RING_GAP + o.size / 2
     s.inner = c.mapRadius
@@ -155,7 +155,7 @@ end
 local function compute(style, n, o, c, s)
     for i = #s, n + 1, -1 do s[i] = nil end
     place[style](s, n, o, c)
-    if style == "ring" then return end
+    if style == "minimap" then return end
     s.x = clamp(s.x, -s.left, math.max(-s.left, c.width - s.right))
     s.y = clamp(s.y, -s.bottom, math.max(-s.bottom, c.height - s.top))
 end
@@ -164,7 +164,7 @@ end
 function ns.Style_Compute(style, n, o, c, s)
     s = s or {}
     compute(style, n, o, c, s)
-    while style ~= "ring" and o.size > 8 and (s.right - s.left > c.width * 0.96 or s.top - s.bottom > c.height * 0.96) do
+    while style ~= "minimap" and o.size > 8 and (s.right - s.left > c.width * 0.96 or s.top - s.bottom > c.height * 0.96) do
         o.size = math.max(8, o.size * 0.92)
         compute(style, n, o, c, s)
     end
@@ -175,7 +175,7 @@ end
 function ns.Style_IsInside(style, s, o, x, y, slack)
     local distance = math.sqrt(x * x + y * y)
     local half = o.size / 2 + slack
-    if style == "ring" then return distance >= s.inner - slack + o.size / 2 and distance <= s.radius + half end
+    if style == "minimap" then return distance >= s.inner - slack + o.size / 2 and distance <= s.radius + half end
     if style == "chest" then
         return x >= s.left - slack and x <= s.right + slack and y >= s.bottom - slack and y <= s.top + slack
     end
@@ -217,7 +217,7 @@ function ns.Style_Path(style, s, o, t, progress)
         return math.cos(angle) * radius, math.sin(angle) * radius, 0.4 + 0.6 * e
     elseif style == "chest" then
         return t.x * progress, t.y * progress + 6 * o.size * progress * (1 - progress), 0.3 + 0.7 * e
-    elseif style == "ring" then
+    elseif style == "minimap" then
         local radius = s.inner + (s.radius - s.inner) * e
         return math.cos(t.angle) * radius, math.sin(t.angle) * radius, math.max(0, overshoot(progress))
     end

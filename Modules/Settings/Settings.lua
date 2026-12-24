@@ -44,6 +44,7 @@ function ns.InitSettings()
         if type(ns.db[key]) ~= type(value) then ns.db[key] = copy(value) end
     end
     if not EDGES[ns.db.edge] then ns.db.edge = "TOP" end
+    if ns.db.style == "ring" then ns.db.style = "minimap" end -- its first name
     local valid = false
     for _, style in ipairs(ns.STYLES) do valid = valid or style == ns.db.style end
     if not valid or ns.db.mode == "dock" then ns.db.style = "bar" end

@@ -534,7 +534,7 @@ describe("Dock", function()
         end)
 
         it("the wheel turns the ring", function()
-            start({ style = "ring" })
+            start({ style = "minimap" })
             openFromMinimap()
             WowMock.Run(1)
             local x, y = center(a)

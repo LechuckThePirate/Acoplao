@@ -15,7 +15,7 @@ Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and C
 - `Acoplao.lua` — events, when to scan, `/acoplao`
 - `Modules/Settings/Settings.lua` — `ns.db` = `AcoplaoDB`, account-wide
 - `Modules/Dock/Layout.lua` — the magnification geometry, no frames
-- `Modules/Dock/Styles.lua` — the other styles (radial, fan, chest, ring, portal): places and paths, no frames
+- `Modules/Dock/Styles.lua` — the other styles (radial, fan, chest, minimap, portal): places and paths, no frames
 - `Bindings.xml` — the key that opens the icons around the mouse (loaded by the game, not listed in the TOC)
 - `Modules/Dock/Finder.lua` — which children of the minimap are addon buttons
 - `Modules/Dock/Skin.lua` — the rounded-square look, reversible
