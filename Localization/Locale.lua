@@ -4,11 +4,13 @@ local _, ns = ...
 local es = {
     -- startup / slash command
     ["%d buttons in the dock. /acoplao opens the preferences."] = "%d botones en el dock. /acoplao abre las preferencias.",
-    ["Usage: /acoplao [prefs|mode|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]"] =
-        "Uso: /acoplao [prefs|mode|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]",
+    ["Usage: /acoplao [prefs|mode|style|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]"] =
+        "Uso: /acoplao [prefs|mode|style|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]",
     ["%s is also gathering the minimap buttons. Disable one of the two."] =
         "%s también está recogiendo los botones del minimapa. Desactiva uno de los dos.",
     ["There is no button called %s."] = "No hay ningún botón llamado %s.",
+    ["Styles: %s"] = "Estilos: %s",
+    ["Open the icons (hold)"] = "Abrir los iconos (mantener)",
     ["on the minimap"] = "en el minimapa",
     ["in the dock"] = "en el dock",
 
@@ -29,6 +31,13 @@ local es = {
     -- preferences window
     ["Mode: floating bar"] = "Modo: barra flotante",
     ["Mode: dockbar"] = "Modo: dockbar",
+    ["Style"] = "Estilo",
+    ["Bar"] = "Barra",
+    ["Radial"] = "Radial",
+    ["Fan"] = "Abanico",
+    ["Chest"] = "Cofre",
+    ["Ring"] = "Anillo",
+    ["Portal"] = "Portal",
     ["Edge: top"] = "Borde: superior",
     ["Edge: right"] = "Borde: derecho",
     ["Edge: bottom"] = "Borde: inferior",

@@ -103,7 +103,7 @@ function methods:IsMouseOver()
 end
 
 local REGIONS = { Texture = true, MaskTexture = true, FontString = true }
-local VERBS = { "Set", "Get", "Is", "Enable", "Register", "Start", "Stop", "Add", "Create" }
+local VERBS = { "Set", "Get", "Is", "Enable", "Register", "Start", "Stop", "Add", "Create", "Lock", "Unlock" }
 
 local function methodFor(_, key)
     if methods[key] then return methods[key] end

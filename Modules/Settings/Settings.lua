@@ -3,6 +3,7 @@ local _, ns = ...
 -- Account-wide settings: ns.db is AcoplaoDB itself, with the missing keys filled in.
 ns.DEFAULTS = {
     mode = "float",       -- "float": opens from its icon; "dock": on an edge of the screen
+    style = "bar",        -- floating mode: one of ns.STYLES (Styles.lua)
     edge = "TOP",         -- dock mode: TOP, BOTTOM, LEFT or RIGHT
     edgePos = 0.5,        -- dock mode: center of the bar along the edge, 0..1 (from the left or from the bottom)
     pinned = false,       -- dock mode: always in view
@@ -43,6 +44,9 @@ function ns.InitSettings()
         if type(ns.db[key]) ~= type(value) then ns.db[key] = copy(value) end
     end
     if not EDGES[ns.db.edge] then ns.db.edge = "TOP" end
+    local valid = false
+    for _, style in ipairs(ns.STYLES) do valid = valid or style == ns.db.style end
+    if not valid or ns.db.mode == "dock" then ns.db.style = "bar" end
 end
 
 -- Look, mode and positions back to the defaults; the order and the chosen buttons stay.

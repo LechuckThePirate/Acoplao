@@ -15,6 +15,7 @@ exclude_files = {
 globals = {
     "AcoplaoDB",
     "SlashCmdList", "SLASH_ACOPLAO1", "SLASH_ACOPLAO2",
+    "Acoplao_Key", "BINDING_NAME_ACOPLAO_OPEN",
 }
 
 -- the game's API and frames it uses

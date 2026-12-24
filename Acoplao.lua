@@ -19,11 +19,24 @@ end
 
 function ns.SetMode(mode)
     ns.db.mode = mode
+    if mode == "dock" then ns.db.style = "bar" end -- the edges are only for the bar
     ns.ApplySettings()
     ns.Launchers_Update()
     ns.Dock_Preview()
     ns.Prefs_Refresh()
 end
+
+-- Only the bar can live on an edge: any other style changes to the floating mode.
+function ns.SetStyle(style)
+    ns.db.style = style
+    ns.SetMode(style == "bar" and ns.db.mode or "float")
+end
+
+-- Bindings.xml
+function Acoplao_Key(state)
+    if ns.db then ns.Dock_Key(state == "down") end
+end
+BINDING_NAME_ACOPLAO_OPEN = L["Open the icons (hold)"]
 
 -- Addons that do the same job: with both on, they would fight over the buttons.
 local RIVALS = { "MinimapButtonButton", "MBB", "MinimapButtonBag", "MinimapButtonFrame" }
@@ -88,6 +101,12 @@ local commands = {
     unlock = function() ns.db.locked = false ns.Prefs_Refresh() end,
     reset = ns.Reset,
     mode = function() ns.SetMode(ns.db.mode == "dock" and "float" or "dock") end,
+    style = function(name)
+        for _, style in ipairs(ns.STYLES) do
+            if style == name:lower() then return ns.SetStyle(style) end
+        end
+        ns.Print(L["Styles: %s"]:format(table.concat(ns.STYLES, ", ")))
+    end,
     minimap = function()
         ns.db.minimapButton = not ns.db.minimapButton
         ns.Launchers_Update()
@@ -121,7 +140,7 @@ SlashCmdList.ACOPLAO = function(msg)
     local command, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
     local run = commands[command:lower()]
     if not run or ((command == "add" or command == "remove") and rest == "") then
-        return ns.Print(L["Usage: /acoplao [prefs|mode|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]"])
+        return ns.Print(L["Usage: /acoplao [prefs|mode|style|minimap|lock|unlock|reset|scan|list|add <frame>|remove <frame>|version]"])
     end
     run(rest)
 end

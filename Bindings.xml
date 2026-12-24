@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="ACOPLAO_OPEN" category="Acoplao!!" runOnUp="true">
+        Acoplao_Key(keystate)
+    </Binding>
+</Bindings>

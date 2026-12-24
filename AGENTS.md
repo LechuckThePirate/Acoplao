@@ -15,6 +15,8 @@ Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and C
 - `Acoplao.lua` — events, when to scan, `/acoplao`
 - `Modules/Settings/Settings.lua` — `ns.db` = `AcoplaoDB`, account-wide
 - `Modules/Dock/Layout.lua` — the magnification geometry, no frames
+- `Modules/Dock/Styles.lua` — the other styles (radial, fan, chest, ring, portal): places and paths, no frames
+- `Bindings.xml` — the key that opens the icons around the mouse (loaded by the game, not listed in the TOC)
 - `Modules/Dock/Finder.lua` — which children of the minimap are addon buttons
 - `Modules/Dock/Skin.lua` — the rounded-square look, reversible
 - `Modules/Dock/Dock.lua` — frames, taking and giving back buttons, animation, dragging
@@ -37,5 +39,5 @@ Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and C
 ```powershell
 lua test/busted.lua
 luacheck -q -- Acoplao.lua Localization Modules Acoplao.test.lua test setupTests.lua
-robocopy . "D:\Games\World of Warcraft\_forever_\Interface\AddOns\Acoplao" *.lua *.toc *.tga *.ogg /S /PURGE /XD test tools images .github .git .claude /XF *.test.lua setupTests.lua
+robocopy . "D:\Games\World of Warcraft\_forever_\Interface\AddOns\Acoplao" *.lua *.toc *.tga *.ogg *.xml /S /PURGE /XD test tools images .github .git .claude /XF *.test.lua setupTests.lua
 ```

@@ -77,7 +77,7 @@ local function createButton(text, onClick)
     return button
 end
 
-local LIST_TOP = -344
+local LIST_TOP = -376
 
 local function refreshButtonList()
     local list = ns.Dock_Known()
@@ -118,6 +118,8 @@ end
 
 local NEXT_EDGE = { TOP = "RIGHT", RIGHT = "BOTTOM", BOTTOM = "LEFT", LEFT = "TOP" }
 local EDGE_TEXT = { TOP = L["Edge: top"], RIGHT = L["Edge: right"], BOTTOM = L["Edge: bottom"], LEFT = L["Edge: left"] }
+
+local STYLE_TEXT = { bar = L["Bar"], radial = L["Radial"], fan = L["Fan"], chest = L["Chest"], ring = L["Ring"], portal = L["Portal"] }
 
 local function build()
     window = CreateFrame("Frame", "AcoplaoPreferences", UIParent, "BackdropTemplate")
@@ -160,20 +162,31 @@ local function build()
         edge:SetShown(dock)
     end
 
-    addSlider("size", L["Icon size"], -78, 20, 64, 2, pixels)
-    addSlider("magnify", L["Magnification"], -104, 1, 3, 0.1, percent)
-    addSlider("gap", L["Spacing"], -130, 0, 20, 1, pixels)
-    addSlider("opacity", L["Background opacity"], -156, 0, 1, 0.05, percent)
-    addSlider("closeDelay", L["Closing delay"], -182, 0.1, 3, 0.1, function(v) return ("%.1f s"):format(v) end)
+    createText(window, 12, L["Style"]):SetPoint("TOPLEFT", 20, -78)
+    for i, style in ipairs(ns.STYLES) do
+        local button = createButton(STYLE_TEXT[style], function() ns.SetStyle(style) end)
+        button:SetSize(58, 22)
+        button:SetPoint("TOPLEFT", 72 + (i - 1) * 58.4, -73)
+        controls[#controls + 1] = function()
+            if ns.db.style == style then button:LockHighlight() else button:UnlockHighlight() end
+            button:SetAlpha(ns.db.style == style and 1 or 0.6)
+        end
+    end
 
-    addSetting("square", L["Mac-style square icons"], 18, -212)
-    addSetting("bounce", L["Bounce when clicked"], 18, -236)
-    addSetting("locked", L["Lock position and order"], 18, -260)
-    addSetting("sounds", L["Sounds"], 18, -284)
-    addSetting("minimapButton", L["Icon on the minimap"], 228, -212)
+    addSlider("size", L["Icon size"], -110, 20, 64, 2, pixels)
+    addSlider("magnify", L["Magnification"], -136, 1, 3, 0.1, percent)
+    addSlider("gap", L["Spacing"], -162, 0, 20, 1, pixels)
+    addSlider("opacity", L["Background opacity"], -188, 0, 1, 0.05, percent)
+    addSlider("closeDelay", L["Closing delay"], -214, 0.1, 3, 0.1, function(v) return ("%.1f s"):format(v) end)
 
-    addSetting("floatIcon", L["Floating addon icon"], 228, -236)
-    addSetting("pinned", L["Always in view (dockbar)"], 228, -260)
+    addSetting("square", L["Mac-style square icons"], 18, -244)
+    addSetting("bounce", L["Bounce when clicked"], 18, -268)
+    addSetting("locked", L["Lock position and order"], 18, -292)
+    addSetting("sounds", L["Sounds"], 18, -316)
+    addSetting("minimapButton", L["Icon on the minimap"], 228, -244)
+
+    addSetting("floatIcon", L["Floating addon icon"], 228, -268)
+    addSetting("pinned", L["Always in view (dockbar)"], 228, -292)
 
     local title = createText(window, 13, L["Buttons in the bar"])
     title:SetPoint("TOPLEFT", 20, LIST_TOP + 22)

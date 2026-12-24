@@ -7,6 +7,7 @@ local L = ns.L
 --
 -- Two modes (ns.db.mode):
 --   "float": opens next to its launcher (Launchers.lua) with the mouse over it; closes on a click or when the mouse leaves.
+--            Its icons are laid out in one of several styles (ns.db.style): the bar, or a shape from Styles.lua.
 --   "dock":  lives on an edge of the screen, slid out of view behind a small tab; vertical on the left and right.
 --
 -- A closed bar is transparent and lets the mouse through, but its buttons are never hidden: an addon's menu usually
@@ -26,6 +27,8 @@ local LAUNCHER_GAP = 4
 local LIFTED = 1.6         -- size of the icon being dragged
 local DIMMED = 0.45        -- opacity of the others meanwhile
 local POP_TIME, POP_PUFFS = 0.4, 9
+local OPEN_TIME, SHUT_TIME = 0.45, 0.2 -- seconds; the styles other than the bar
+local HOVER_REACH = 1.2    -- the same: icons from the mouse that the magnification reaches
 local DRAG_DISTANCE = 5    -- how far the mouse has to move with the button pressed to start dragging
 
 local holder, plate, driver, trigger
@@ -35,7 +38,13 @@ local known = {}           -- [button name] = true: every button seen this sessi
 local hooked = setmetatable({}, { __mode = "k" })
 local geometry = {}        -- the last Layout_Compute
 local options = {}         -- its options, rebuilt by refresh()
+local shape = {}           -- the last Style_Compute, with its origin in shape.ox, shape.oy (from the holder's corner)
 local mouse, amount = 0, 0 -- where the magnification is centered, and how much of it is applied (0..1)
+local mouseX, mouseY = 0, 0 -- the same for a shape, from its origin
+local spin, spinTarget = 0, 0 -- ring: how far the wheel has turned it, in pixels
+local raised               -- shape: the entry under the mouse, above the others
+local held = false         -- the key is down
+local cursorAnchor         -- what the bar opens next to with the key: a point where the mouse was
 local opened, openness = false, 0 -- whether the bar has to be open, and how open it is right now (0..1)
 local insideAt, previewUntil = -math.huge, 0
 local clicked = false      -- floating: a click has closed it, even with the mouse still over it
@@ -59,6 +68,7 @@ local function play(sound)
 end
 
 local function isDock() return ns.db.mode == "dock" end
+local function isBar() return isDock() or ns.db.style == "bar" end
 local function isVertical() return isDock() and (ns.db.edge == "LEFT" or ns.db.edge == "RIGHT") end
 
 -- The side the icons rest on; they grow towards the opposite one.
@@ -84,8 +94,37 @@ local function slide()
     return isDock() and (1 - openness) * (thickness() + MARGIN) or 0
 end
 
+-- Where everything is on the screen, for Style_Compute.
+local function surroundings()
+    local screen = UIParent:GetEffectiveScale()
+    local c = { width = UIParent:GetWidth(), height = UIParent:GetHeight(), half = 0, pointer = launcher == cursorAnchor }
+    c.x, c.y = c.width / 2, c.height / 2
+    local x, y
+    if launcher then x, y = launcher:GetCenter() end
+    if x then
+        local scale = launcher:GetEffectiveScale() / screen
+        c.x, c.y, c.half = x * scale, y * scale, launcher:GetWidth() * scale / 2
+    end
+    c.mapX, c.mapY, c.mapRadius = c.x, c.y, 70
+    if Minimap then x, y = Minimap:GetCenter() end
+    if Minimap and x then
+        local scale = Minimap:GetEffectiveScale() / screen
+        c.mapX, c.mapY, c.mapRadius = x * scale, y * scale, Minimap:GetWidth() * scale / 2
+    end
+    return c
+end
+
+local function computeShape()
+    options.spin = spin
+    ns.Style_Compute(ns.db.style, #row, options, surroundings(), shape)
+    shape.ox, shape.oy = -shape.left, -shape.bottom
+end
+
 local function placeHolder()
     holder:ClearAllPoints()
+    if not isBar() then
+        return holder:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", shape.x + shape.left, shape.y + shape.bottom)
+    end
     if not isDock() then
         if not launcher then return holder:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
         local x = launcher:GetCenter()
@@ -145,10 +184,49 @@ local function lift(entry, x, y, side)
     return x + (entry.liftX - x) * free, y + (entry.liftY - y) * free, side + (options.size * LIFTED - side) * free
 end
 
+local function setMouse(entry)
+    if not entry.saved.mouse then return end
+    entry.catches = opened and entry ~= dragging and (entry.fade or 1) > 0.5
+    entry.button:EnableMouse(entry.catches)
+end
+
+local function layoutShape()
+    local style, n, now = ns.db.style, #row, GetTime()
+    for i, entry in ipairs(row) do
+        local slot = shape[i]
+        local x, y, side = ns.Style_Path(style, shape, options, slot, ns.Style_Progress(i, n, openness))
+        local distance = math.sqrt((slot.x - mouseX) ^ 2 + (slot.y - mouseY) ^ 2) / (options.size + options.gap)
+        local near = distance < HOVER_REACH and (1 + math.cos(math.pi * distance / HOVER_REACH)) / 2 * amount or 0
+        if style == "portal" then y = y + math.sin(now * 1.7 + i * 1.3) * 3 * openness * (1 - near) end
+        if entry.bounceStart then
+            y = y + ns.Layout_Bounce((now - entry.bounceStart) / BOUNCE_TIME) * options.size
+        end
+        side = options.size * side * (1 + (options.magnify - 1) * near)
+        entry.x, entry.y, side = lift(entry, shape.ox + x, shape.oy + y, side)
+        entry.scale = math.max(side, 0.5) / math.max(entry.width, entry.height, 1)
+        placeEntry(entry)
+        entry.fade = entry == dragging and 1 or slot.alpha
+        entry.button:SetAlpha(entry.fade * (dragging and entry ~= dragging and DIMMED or 1))
+        if entry.catches ~= (opened and entry ~= dragging and entry.fade > 0.5) then setMouse(entry) end
+    end
+    local art = plate.art
+    if style == "chest" then
+        art:SetTexture(MEDIA .. (openness > 0.12 and "ChestOpen" or "ChestClosed"))
+    elseif style == "portal" then
+        art:SetRotation(-now * 0.9)
+    end
+    if shape.art > 0 then
+        local side = shape.art * (style == "chest" and 1 or math.max(0.01, 1 - (1 - openness) ^ 3))
+        art:SetSize(side, side)
+    end
+    holder:SetAlpha(math.min(1, openness * 4))
+end
+
 -- Places the whole row for the current mouse position and animation state.
 local function layout()
     local n = #row
     if n == 0 then return end
+    if not isBar() then return layoutShape() end
     ns.Layout_Compute(n, options, mouse, amount, geometry)
     local base, vertical = baseSide(), isVertical()
     local width, height = holder:GetWidth(), holder:GetHeight()
@@ -184,10 +262,8 @@ end
 
 -- Only an open bar catches the mouse.
 local function updateMouse()
-    for button, entry in pairs(entries) do
-        if entry.saved.mouse then button:EnableMouse(opened and entry ~= dragging) end
-    end
-    plate:EnableMouse(opened)
+    for _, entry in pairs(entries) do setMouse(entry) end
+    plate:EnableMouse(opened and isBar()) -- a shape is full of gaps, where the clicks have to go through
     trigger:SetShown(isDock() and #row > 0 and not opened)
 end
 
@@ -258,6 +334,27 @@ local function availableLength()
     return math.max(left, width - right) - 2 * LAUNCHER_GAP
 end
 
+-- The background of the bar, or the drawing of the style.
+local ART = { radial = "Disc", portal = "Portal", chest = "ChestClosed" }
+local function dressPlate()
+    local bar, art = isBar(), plate.art
+    for _, strip in ipairs(plate.strips) do
+        for _, piece in ipairs(strip) do piece:SetShown(bar) end
+    end
+    local file = not bar and ART[ns.db.style]
+    art:SetShown(file and true or false)
+    if bar then return end
+    plate:ClearAllPoints()
+    plate:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, 0)
+    plate:SetSize(holder:GetWidth(), holder:GetHeight())
+    if not file then return end
+    art:SetTexture(MEDIA .. file)
+    art:SetRotation(0)
+    art:SetAlpha(ns.db.style == "radial" and ns.db.opacity or 1)
+    art:ClearAllPoints()
+    art:SetPoint("CENTER", holder, "BOTTOMLEFT", shape.ox, shape.oy)
+end
+
 -- Rebuilds the row: after a button comes, goes, is shown or hidden, or a setting changes.
 local function refresh()
     if not holder then return end
@@ -265,11 +362,32 @@ local function refresh()
     for button, entry in pairs(entries) do
         if button:IsShown() then row[#row + 1] = entry end
     end
+    if #row == 0 then
+        holder:Hide()
+        return updateMouse()
+    end
     sortRow()
 
     local db = ns.db
     options.size, options.gap, options.magnify = db.size, db.gap, db.magnify
     options.pad = math.floor(db.size * 0.2 + 0.5)
+    plate:EnableMouseWheel(false)
+    if not isBar() then
+        computeShape()
+        holder:SetSize(shape.right - shape.left, shape.top - shape.bottom)
+        holder:SetClampedToScreen(false) -- the ring may stick out of the screen
+        dressPlate()
+        placeHolder()
+        holder:Show()
+        updateMouse()
+        layout()
+        return driver:Show()
+    end
+    for button, entry in pairs(entries) do -- what a shape may have left
+        entry.fade = nil
+        button:SetAlpha(dragging and entry ~= dragging and DIMMED or 1)
+    end
+    dressPlate()
     options.size = ns.Layout_FitSize(#row, options, availableLength())
     local length, thick = ns.Layout_RestWidth(#row, options), thickness()
     local vertical = isVertical()
@@ -281,7 +399,7 @@ local function refresh()
 
     if isDock() and db.pinned then opened, openness = true, 1 end
     placeHolder()
-    holder:SetShown(#row > 0)
+    holder:Show()
     updateMouse()
     layout()
     driver:Show() -- it goes back to sleep by itself if there is nothing to do
@@ -296,12 +414,14 @@ local function wake()
     driver:Show()
 end
 
+-- With a shape: the mouse from its origin. With the bar:
 -- The mouse along the bar (as in Layout_Compute) and its distance to the base side, as if the bar were fully open.
 local function mouseInBar()
     local left, bottom = holder:GetLeft(), holder:GetBottom()
     if not left or not bottom then return nil end
     local x, y = cursorOnScreen()
     x, y = x - left, y - bottom
+    if not isBar() then return x - shape.ox, y - shape.oy end
     local base = baseSide()
     local along = isVertical() and holder:GetHeight() - y or x
     local depth
@@ -314,14 +434,21 @@ end
 
 -- The magnified icons stick out of the plate, so the area that keeps the bar open grows with them.
 local function isOver(along, depth)
+    if not isBar() then return opened and ns.Style_IsInside(ns.db.style, shape, options, along, depth, options.size * 0.4) end
     if not geometry.left or along < geometry.left or along > geometry.right then return false end
     local reach = thickness() + options.size * (options.magnify - 1) * amount
     if isDock() then return depth <= math.max(TRIGGER, reach * openness) end -- up to the very edge of the screen
     return opened and depth >= 0 and depth <= reach
 end
 
-local function moveDragged(along)
-    local target = ns.Layout_SlotAt(#row, options, along)
+local function slotAt(along, depth)
+    if isBar() then return ns.Layout_SlotAt(#row, options, along) end
+    local slot, distance = ns.Style_Nearest(shape, along, depth)
+    return distance < options.size + options.gap and slot or nil
+end
+
+local function moveDragged(target)
+    if not target then return end
     for i, entry in ipairs(row) do
         if entry == dragging then
             if i ~= target then
@@ -356,6 +483,7 @@ local function showDragging()
         button:SetFrameLevel(entry == dragging and BUTTON_LEVEL + 20 or BUTTON_LEVEL)
     end
     plate.slot:SetShown(dragging ~= nil and not outside)
+    raised = nil -- the levels have just been put back
 end
 
 local function setOutside(value)
@@ -368,6 +496,7 @@ local function setOutside(value)
 end
 
 local function isOutside(along, depth)
+    if not isBar() then return not ns.Style_IsInside(ns.db.style, shape, options, along, depth, options.size) end
     local slack = options.size * 0.75
     return along < -slack or along > ns.Layout_RestWidth(#row, options) + slack
         or depth > thickness() + slack or (not isDock() and depth < -slack)
@@ -484,6 +613,21 @@ local function showPlateTooltip()
     GameTooltip:Show()
 end
 
+-- Shape: the icon under the mouse goes above its neighbours, which it overlaps as it grows.
+local function raise(entry)
+    if raised == entry then return end
+    if raised and entries[raised.button] and raised ~= dragging then raised.button:SetFrameLevel(BUTTON_LEVEL) end
+    raised = entry
+    if entry and entry ~= dragging then entry.button:SetFrameLevel(BUTTON_LEVEL + 10) end
+end
+
+local function turnRing(elapsed)
+    if spin == spinTarget then return end
+    spin = spin + (spinTarget - spin) * (1 - math.exp(-EASING * elapsed))
+    if math.abs(spinTarget - spin) < 0.3 then spin = spinTarget end
+    computeShape()
+end
+
 local function ease(value, target, elapsed)
     value = value + (target - value) * (1 - math.exp(-EASING * elapsed))
     return math.abs(target - value) < 0.004 and target or value
@@ -495,12 +639,13 @@ local function onUpdate(_, elapsed)
     if moving then followMouse() end
     local along, depth = mouseInBar()
     if not along then return driver:Hide() end
+    local bar = isBar()
 
     local now = GetTime()
     local over = not moving and not clicked and (dragging ~= nil or isOver(along, depth))
     local onLauncher = not isDock() and not clicked and launcher ~= nil and launcher:IsVisible() and launcher:IsMouseOver()
-    if over or onLauncher or moving then insideAt = now end
-    local open = (isDock() and ns.db.pinned) or now - insideAt < (clicked and CLICK_DELAY or ns.db.closeDelay) or now < previewUntil
+    if over or onLauncher or moving or held then insideAt = now end
+    local open = (isDock() and ns.db.pinned) or held or now - insideAt < (clicked and CLICK_DELAY or ns.db.closeDelay) or now < previewUntil
     if open ~= opened then
         opened = open
         updateMouse()
@@ -511,19 +656,31 @@ local function onUpdate(_, elapsed)
             if owner == plate or entries[owner or false] then GameTooltip:Hide() end
         end
     end
-    openness = ease(openness, opened and 1 or 0, elapsed)
+    if bar then
+        openness = ease(openness, opened and 1 or 0, elapsed)
+    else
+        openness = opened and math.min(1, openness + elapsed / OPEN_TIME) or math.max(0, openness - elapsed / SHUT_TIME)
+        turnRing(elapsed)
+        plate:EnableMouseWheel(over and ns.db.style == "ring") -- only there: over the minimap it keeps zooming
+    end
 
     if over then
-        mouse = math.max(0, math.min(ns.Layout_RestWidth(#row, options), along))
+        if bar then
+            mouse = math.max(0, math.min(ns.Layout_RestWidth(#row, options), along))
+        else
+            mouseX, mouseY = along, depth
+        end
+        local slot = slotAt(bar and mouse or along, depth)
         if dragging then
             setOutside(isOutside(along, depth))
             plate.slot:SetShown(not outside)
-            if not outside then moveDragged(mouse) end
+            if not outside then moveDragged(slot) end
         end
-        local slot = ns.Layout_SlotAt(#row, options, mouse)
-        if slotUnderMouse and slot ~= slotUnderMouse and not outside then play("Tick") end
-        slotUnderMouse = slot
+        if slot and slotUnderMouse and slot ~= slotUnderMouse and not outside then play("Tick") end
+        slotUnderMouse = slot or slotUnderMouse
+        if not bar then raise(slot and row[slot]) end
     else
+        raise(nil)
         slotUnderMouse = nil
     end
     local target = over and not dragging and 1 or 0 -- while dragging, only the dragged icon is big
@@ -579,6 +736,20 @@ end
 
 function ns.Dock_IsOpen() return opened end
 
+-- The key: open while it is down, around the mouse (the ring, around the minimap as always).
+function ns.Dock_Key(down)
+    if not holder then return end
+    held = down
+    if not down then return wake() end
+    if isDock() then return wake() end
+    cursorAnchor = cursorAnchor or CreateFrame("Frame", nil, UIParent)
+    cursorAnchor:SetSize(1, 1)
+    cursorAnchor:ClearAllPoints()
+    cursorAnchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cursorOnScreen())
+    launcher = nil -- the mouse may be elsewhere since the last time
+    ns.Dock_Open(cursorAnchor)
+end
+
 ---------------------------------------------------------------------------------------------------
 -- The buttons
 ---------------------------------------------------------------------------------------------------
@@ -596,7 +767,11 @@ local function moveTooltip(button)
             if tooltip.SetAnchorType then tooltip:SetAnchorType("ANCHOR_NONE") end
             tooltip:ClearAllPoints()
             local base = baseSide()
-            if base == "TOP" then tooltip:SetPoint("TOP", button, "BOTTOM", 0, -8)
+            local x = holder:GetCenter()
+            if not isBar() then -- outside the shape, on the side with more room
+                if x and x > UIParent:GetWidth() / 2 then tooltip:SetPoint("RIGHT", holder, "LEFT", -8, 0)
+                else tooltip:SetPoint("LEFT", holder, "RIGHT", 8, 0) end
+            elseif base == "TOP" then tooltip:SetPoint("TOP", button, "BOTTOM", 0, -8)
             elseif base == "BOTTOM" then tooltip:SetPoint("BOTTOM", button, "TOP", 0, 8)
             elseif base == "LEFT" then tooltip:SetPoint("LEFT", button, "RIGHT", 8, 0)
             else tooltip:SetPoint("RIGHT", button, "LEFT", -8, 0) end
@@ -650,7 +825,7 @@ local function hookButton(button)
         if ns.db.bounce then entry.bounceStart = GetTime() end
         -- the right click usually opens the addon's menu, so it leaves the bar open
         if mouseButton == "LeftButton" and not isDock() then
-            clicked = true
+            clicked, held = true, false
             insideAt = GetTime()
         end
         wake()
@@ -703,6 +878,7 @@ local function release(button)
     local entry = entries[button]
     if not entry then return end
     if dragging == entry then stopDragging() end
+    if raised == entry then raised = nil end
     entries[button] = nil
     ns.Skin_Remove(button)
     local saved = entry.saved
@@ -837,6 +1013,11 @@ function ns.Dock_Init()
     plate = CreateFrame("Frame", nil, holder)
     plate:SetFrameLevel(PLATE_LEVEL)
     plate.strips = { createStrip("Plate", "BACKGROUND"), createStrip("PlateRim", "BORDER") }
+    plate.art = plate:CreateTexture(nil, "BACKGROUND")
+    plate:SetScript("OnMouseWheel", function(_, delta)
+        spinTarget = spinTarget + delta * (options.size + options.gap)
+        wake()
+    end)
     plate.slot = plate:CreateTexture(nil, "ARTWORK")
     plate.slot:SetTexture(MEDIA .. "PlateRim")
     plate.slot:Hide()

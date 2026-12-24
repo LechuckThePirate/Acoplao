@@ -17,6 +17,7 @@
 Localization\Locale.lua
 Modules\Settings\Settings.lua
 Modules\Dock\Layout.lua
+Modules\Dock\Styles.lua
 Modules\Dock\Finder.lua
 Modules\Dock\Skin.lua
 Modules\Dock\Dock.lua

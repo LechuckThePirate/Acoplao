@@ -90,3 +90,75 @@ local function dockIcon(x, y, radius)
 end
 save("Icons/Acoplao.tga", S, function(x, y) return dockIcon(x, y, 28) end)
 save("Icons/Minimap.tga", S, function(x, y) return dockIcon(x, y, 63) end) -- round, for the minimap button
+
+-- radial style: a dark disc that fades towards its middle, where the launcher is
+save("Media/Disc.tga", 256, function(x, y)
+    local distance = math.sqrt((x - 128) ^ 2 + (y - 128) ^ 2)
+    local t = y / 256
+    local fade = clamp((distance / 128 - 0.12) / 0.4, 0, 1)
+    local r, g, b, a = mix(0.36, 0.17, t), mix(0.38, 0.18, t), mix(0.44, 0.22, t), coverage(distance - 126) * fade
+    r, g, b, a = over(r, g, b, a, 1, 1, 1, ring(distance - 124, 2.5) * mix(0.55, 0.22, t))
+    return over(r, g, b, a, 0, 0, 0, ring(distance - 126, 2) * 0.5)
+end)
+
+-- portal style: three arms of light around a bright core; Dock.lua turns it
+save("Media/Portal.tga", 256, function(x, y)
+    local dx, dy = x - 128, y - 128
+    local distance = math.sqrt(dx * dx + dy * dy) / 124
+    if distance >= 1 then return 0, 0, 0, 0 end
+    local angle = (math.atan2 or math.atan)(dy, dx)
+    local arms = (0.5 + 0.5 * math.sin(3 * angle + 11 * distance ^ 0.6)) ^ 1.6
+    local fine = 0.5 + 0.5 * math.sin(7 * angle + 19 * distance ^ 0.7)
+    local core = math.exp(-(distance / 0.2) ^ 2)
+    local rim = math.exp(-((distance - 0.86) / 0.06) ^ 2)
+    local light = clamp(0.62 * arms + 0.14 * fine + core + 0.55 * rim, 0, 1)
+    local alpha = clamp((1 - distance) / 0.12, 0, 1) * (0.55 + 0.45 * light)
+    return mix(0.05, 0.72, light ^ 1.5), mix(0.09, 0.94, light), mix(0.30, 1.0, light ^ 0.7), alpha
+end)
+
+-- chest style, closed and open
+local function rect(x, y, left, top, right, bottom, radius)
+    local cx, cy = (left + right) / 2, (top + bottom) / 2
+    local dx, dy = math.abs(x - cx) - (right - left) / 2 + radius, math.abs(y - cy) - (bottom - top) / 2 + radius
+    return math.sqrt(math.max(dx, 0) ^ 2 + math.max(dy, 0) ^ 2) + math.min(math.max(dx, dy), 0) - radius
+end
+local function chest(open)
+    return function(x, y)
+        local r, g, b, a = 0, 0, 0, 0
+        local function paint(distance, r2, g2, b2, alpha) r, g, b, a = over(r, g, b, a, r2, g2, b2, coverage(distance) * (alpha or 1)) end
+        local function wood(left, top, right, bottom, radius, light)
+            local d = rect(x, y, left, top, right, bottom, radius)
+            paint(d, 0.13, 0.07, 0.03)
+            local shade = light * mix(1.1, 0.75, (y - top) / (bottom - top)) * ((y - top) % 14 < 1.6 and 0.72 or 1)
+            paint(d + 3, 0.56 * shade, 0.33 * shade, 0.15 * shade)
+        end
+        local function gold(left, top, right, bottom, radius)
+            local d = rect(x, y, left, top, right, bottom, radius)
+            local shade = mix(1.1, 0.72, (y - top) / (bottom - top))
+            paint(d, 0.28, 0.17, 0.03)
+            paint(d + 1.8, 0.96 * shade, 0.74 * shade, 0.26 * shade)
+        end
+        if open then
+            wood(14, 16, 114, 62, 16, 0.72) -- the lid, seen from inside
+            gold(28, 14, 40, 62, 4)
+            gold(88, 14, 100, 62, 4)
+            paint(rect(x, y, 14, 50, 114, 78, 5), 0.08, 0.04, 0.02)
+            local glow = math.exp(-((x - 64) / 36) ^ 2 - ((y - 62) / 17) ^ 2)
+            r, g, b, a = over(r, g, b, a, 1, 0.87, 0.42, glow * 0.95)
+        else
+            wood(12, 30, 116, 74, 20, 1.08)
+            gold(28, 28, 40, 72, 4)
+            gold(88, 28, 100, 72, 4)
+        end
+        wood(12, 66, 116, 116, 6, 1)
+        gold(28, 66, 40, 117, 3)
+        gold(88, 66, 100, 117, 3)
+        gold(10, 64, 118, 74, 3)
+        gold(53, 62, 75, 88, 5)
+        paint(math.sqrt((x - 64) ^ 2 + (y - 72) ^ 2) - 3.4, 0.12, 0.07, 0.02)
+        paint(rect(x, y, 62.4, 72, 65.6, 82, 1), 0.12, 0.07, 0.02)
+        return r, g, b, a
+    end
+end
+save("Media/ChestClosed.tga", S, chest(false))
+save("Media/ChestOpen.tga", S, chest(true))
