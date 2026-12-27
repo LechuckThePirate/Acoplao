@@ -1,4 +1,4 @@
--- Draws the addon's textures (Media/*.tga and Icons/Acoplao.tga). From the repo root:  lua tools/textures.lua
+-- Draws the addon's textures (Media/*.tga; Icons/*.tga are artwork, not drawn here). From the repo root:  lua tools/textures.lua
 -- 32-bit uncompressed TGA with power-of-two sides, which every client loads.
 
 local function clamp(v, low, high) return math.max(low, math.min(high, v)) end
@@ -71,22 +71,3 @@ save("Media/PlateRim.tga", S, function(x, y)
     local r, g, b, a = 1, 1, 1, ring(d + 2, 2.5) * mix(0.75, 0.30, y / S)
     return over(r, g, b, a, 0, 0, 0, ring(d, 2) * 0.6)
 end)
-
--- the addon's icon: a dock with its middle icon magnified, on a blue background; radius: of the background's corners
-local function dockIcon(x, y, radius)
-    local t = y / S
-    local r, g, b, a = mix(0.25, 0.05, t), mix(0.62, 0.22, t), mix(0.98, 0.62, t), coverage(box(x, y, C, C, 63, radius))
-    local dx = math.abs(x - C) - 40
-    local plate = math.sqrt(math.max(dx, 0) ^ 2 + math.max(math.abs(y - 86) - 6, 0) ^ 2) - 12
-    r, g, b, a = over(r, g, b, a, 1, 1, 1, coverage(plate) * 0.38)
-    local icons = { { 28, 82, 11, 0.98, 0.36, 0.33 }, { 64, 65, 25, 1.0, 0.78, 0.20 }, { 100, 82, 11, 0.30, 0.82, 0.38 } }
-    for _, i in ipairs(icons) do
-        local d = box(x, y, i[1], i[2], i[3], i[3] * 0.45)
-        local shade = mix(1.12, 0.85, (y - i[2] + i[3]) / (2 * i[3]))
-        r, g, b, a = over(r, g, b, a, i[4] * shade, i[5] * shade, i[6] * shade, coverage(d))
-        r, g, b, a = over(r, g, b, a, 1, 1, 1, ring(d, 1.5) * 0.6)
-    end
-    return r, g, b, a
-end
-save("Icons/Acoplao.tga", S, function(x, y) return dockIcon(x, y, 28) end)
-save("Icons/Minimap.tga", S, function(x, y) return dockIcon(x, y, 63) end) -- round, for the minimap button

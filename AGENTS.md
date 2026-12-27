@@ -18,9 +18,10 @@ Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and C
 - `Modules/Dock/Finder.lua` — which children of the minimap are addon buttons
 - `Modules/Dock/Skin.lua` — the rounded-square look, reversible
 - `Modules/Dock/Dock.lua` — frames, taking and giving back buttons, animation, dragging
-- `Modules/UI/Launchers.lua` — the minimap button and the loose icon that open the floating bar (icons are provisional)
+- `Modules/UI/Launchers.lua` — the minimap button and the loose icon that open the floating bar
 - `Modules/UI/Preferences.lua`
-- `Media/`, `Icons/` — drawn by `lua tools/textures.lua`; edit the script, not the files; `Media/*.ogg` by `sh tools/sounds.sh`
+- `Icons/` — artwork, 128x128 32-bit TGA: `Acoplao` is the full emblem, `Minimap` only its A, readable at 21 px
+- `Media/*.tga` — drawn by `lua tools/textures.lua`; edit the script, not the files; `Media/*.ogg` by `sh tools/sounds.sh`
 
 ## Things to keep
 
