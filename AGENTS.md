@@ -2,7 +2,7 @@
 
 World of Warcraft addon: moves the addon buttons of the minimap to a Mac-style dock with magnification.
 Siblings with the same conventions under `D:\Source\WowAddons\`: `Aggreao`, `Completao`, `Embolsao`, `Emboscao`, `Fabrikao`...
-Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and Classic Era (untested there).
+Only for WoW Forever (`16001`): add Retail, TBC Anniversary or Classic Era to the TOC once tested there.
 
 ## How to work with the maintainer
 
