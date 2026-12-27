@@ -35,6 +35,15 @@ Developed on WoW Forever first; the TOC also lists Retail, TBC Anniversary and C
 - A closed bar is transparent with the mouse disabled; never hide its buttons: addon menus close when their button hides.
 - What `adopt` / `Skin_Apply` change, `release` / `Skin_Remove` must put back.
 
+## CurseForge
+
+- The page text is `CURSEFORGE_DESCRIPTION.md`, pasted by hand; its logo is `images/icon.png`.
+- `images/screencaps/` (a GIF per style, `preferences.png`) goes to `https://media.joanvilarino.online/acoplao/images/screencaps/`
+  with `.github/workflows/sync-media.yml`, on a push to master touching it. Secret `ACOPLAO_MEDIA_SSH_KEY`: the key of
+  `acoplao-deploy` on the maintainer's VPS, a user that can only rrsync into `/srv/embolsao-media/acoplao`.
+- Release: `.github/workflows/release.yml`, run by hand on a tag; needs `CF_API_KEY` in the `release` environment and
+  `X-Curse-Project-ID` in the TOC.
+
 ## Commands (repo root)
 
 ```powershell

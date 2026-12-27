@@ -9,3 +9,4 @@ ignore:
   - .luacheckrc
   - tools
   - images
+  - CURSEFORGE_DESCRIPTION.md
